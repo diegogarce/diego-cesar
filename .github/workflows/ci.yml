@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  html:
+    name: Validar HTML
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: html-validate
+        run: npx --yes html-validate@9 "front/**/*.html"
+
+  php:
+    name: Lint PHP
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          tools: none
+
+      - name: php -l
+        run: |
+          files=$(git ls-files '*.php')
+          if [ -z "$files" ]; then
+            echo "No hay archivos PHP todavía; nada que revisar."
+            exit 0
+          fi
+          echo "$files" | xargs -n1 php -l
