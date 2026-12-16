@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feliz Navidad</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: Georgia, "Times New Roman", serif;
+      background: radial-gradient(ellipse at bottom, #1b2a4a 0%, #0a1020 70%);
+      color: #fff;
+    }
+
+    #nieve {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .contenido {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1rem;
+    }
+
+    h1 {
+      font-size: clamp(2.5rem, 8vw, 6rem);
+      font-weight: normal;
+      letter-spacing: 0.05em;
+      text-shadow: 0 0 20px rgba(255, 255, 255, 0.5), 0 0 40px rgba(200, 40, 40, 0.6);
+    }
+
+    p {
+      margin-top: 1rem;
+      font-size: clamp(1rem, 2.5vw, 1.4rem);
+      opacity: 0.85;
+    }
+
+    .arbol {
+      font-size: clamp(3rem, 10vw, 6rem);
+      margin-bottom: 1rem;
+      animation: brillo 2.5s ease-in-out infinite;
+    }
+
+    @keyframes brillo {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(255, 215, 0, 0.4)); }
+      50%      { filter: drop-shadow(0 0 18px rgba(255, 215, 0, 0.9)); }
+    }
+
+    .suelo {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 12vh;
+      background: linear-gradient(to top, #e8eef7, #c9d6ea);
+      border-radius: 50% 50% 0 0 / 30% 30% 0 0;
+      z-index: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .arbol { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="nieve"></canvas>
+
+  <main class="contenido">
+    <div class="arbol" aria-hidden="true">🎄</div>
+    <h1>¡Feliz Navidad!</h1>
+    <p>y un próspero Año Nuevo</p>
+  </main>
+
+  <div class="suelo" aria-hidden="true"></div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('nieve');
+      const ctx = canvas.getContext('2d');
+      const reducirMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      let ancho = 0;
+      let alto = 0;
+      let copos = [];
+      let viento = 0;
+      let vientoObjetivo = 0;
+
+      function crearCopo(enCualquierAltura) {
+        const radio = Math.random() * 3 + 1;
+        return {
+          x: Math.random() * ancho,
+          y: enCualquierAltura ? Math.random() * alto : -radio,
+          r: radio,
+          velocidad: radio * 0.4 + Math.random() * 0.5,
+          oscilacion: Math.random() * Math.PI * 2,
+          opacidad: Math.random() * 0.5 + 0.5,
+        };
+      }
+
+      function ajustarTamano() {
+        const dpr = window.devicePixelRatio || 1;
+        ancho = window.innerWidth;
+        alto = window.innerHeight;
+        canvas.width = ancho * dpr;
+        canvas.height = alto * dpr;
+        canvas.style.width = ancho + 'px';
+        canvas.style.height = alto + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const cantidad = Math.min(400, Math.floor((ancho * alto) / 5000));
+        copos = Array.from({ length: cantidad }, () => crearCopo(true));
+      }
+
+      function dibujar() {
+        ctx.clearRect(0, 0, ancho, alto);
+
+        // El viento cambia suavemente de dirección
+        if (Math.random() < 0.005) vientoObjetivo = (Math.random() - 0.5) * 1.5;
+        viento += (vientoObjetivo - viento) * 0.01;
+
+        for (const c of copos) {
+          c.oscilacion += 0.01;
+          c.y += c.velocidad;
+          c.x += Math.sin(c.oscilacion) * 0.5 + viento;
+
+          if (c.y > alto + c.r) Object.assign(c, crearCopo(false));
+          if (c.x > ancho + c.r) c.x = -c.r;
+          if (c.x < -c.r) c.x = ancho + c.r;
+
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${c.opacidad})`;
+          ctx.fill();
+        }
+
+        requestAnimationFrame(dibujar);
+      }
+
+      window.addEventListener('resize', ajustarTamano);
+      ajustarTamano();
+
+      if (reducirMovimiento) {
+        // Dibuja la nieve estática para quien prefiere menos movimiento
+        for (const c of copos) {
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${c.opacidad})`;
+          ctx.fill();
+        }
+      } else {
+        requestAnimationFrame(dibujar);
+      }
+    })();
+  </script>
+</body>
+</html>
